@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASQL Database Engine Explorer & Dashboard [Port 8504]</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --bg-panel: #131822;
+      --border: #1f2736;
+      --text: #e2e8f0;
+      --text-muted: #8492a6;
+      --green: #10b981;
+      --cyan: #00e5ff;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); font-size: 13px; line-height: 1.5; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { background: #10b98118; color: var(--green); border: 1px solid #10b98144; font-family: 'JetBrains Mono'; font-weight: 700; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+    .title { font-size: 16px; font-weight: 700; color: #fff; }
+    .nav-links a { color: var(--green); text-decoration: none; margin-left: 14px; font-family: 'JetBrains Mono'; font-size: 12px; }
+    .layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; }
+    .sidebar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .table-list { display: flex; flex-direction: column; gap: 4px; }
+    .table-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 4px; font-family: 'JetBrains Mono'; font-size: 12px; cursor: pointer; color: var(--text-muted); }
+    .table-item:hover { background: #ffffff08; color: #fff; }
+    .table-item.active { background: #10b98118; color: var(--green); border: 1px solid #10b98133; font-weight: 600; }
+    .count { font-size: 10px; background: #000; padding: 1px 6px; border-radius: 3px; }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+    .panel-header { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background: #181f2b; color: var(--text-muted); padding: 8px 12px; font-family: 'JetBrains Mono'; font-size: 11px; border-bottom: 1px solid var(--border); }
+    td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    tr:hover { background: #ffffff06; }
+    .scroll-box { overflow-x: auto; max-height: 480px; }
+    input[type="text"], textarea { background: #06080c; border: 1px solid var(--border); color: #fff; font-family: 'JetBrains Mono'; padding: 8px 12px; border-radius: 4px; font-size: 12px; width: 100%; outline: none; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--green); }
+    button { background: var(--green); color: #000; border: none; font-family: 'JetBrains Mono'; font-weight: 700; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .maint-btn { background: #181f2b; color: var(--green); border: 1px solid var(--border); font-size: 11px; padding: 5px 10px; }
+    .diag-item { display: flex; justify-content: space-between; font-family: 'JetBrains Mono'; font-size: 11px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">DATABASE DASHBOARD // PORT 8504</span>
+      <span class="title">SQLite Relational Core & Schema Inspector</span>
+    </div>
+    <div class="nav-links">
+      <a href="http://127.0.0.1:8501" target="_blank">← Main Chat (8501)</a>
+      <a href="http://127.0.0.1:8502" target="_blank">Grafana (8502)</a>
+      <a href="http://127.0.0.1:8503" target="_blank">Vector DB (8503)</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div style="font-family:'JetBrains Mono'; font-size:11px; font-weight:700; color:var(--text-muted);">ALL TABLES</div>
+      <div class="table-list" id="t-list"></div>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-family:'JetBrains Mono'; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">DIAGNOSTICS</div>
+        <div class="diag-item"><span>Version:</span> <strong id="d-ver">SQLite 3.49</strong></div>
+        <div class="diag-item"><span>File Size:</span> <strong id="d-size">1.6 MB</strong></div>
+        <div class="diag-item"><span>Mode:</span> <strong id="d-mode">WAL</strong></div>
+        <div class="diag-item"><span>Page Size:</span> <strong id="d-page">4096 B</strong></div>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-family:'JetBrains Mono'; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">MAINTENANCE</div>
+        <div class="btn-row" style="flex-wrap: wrap;">
+          <button class="maint-btn" onclick="runMaint('vacuum')">VACUUM</button>
+          <button class="maint-btn" onclick="runMaint('analyze')">ANALYZE</button>
+          <button class="maint-btn" onclick="runMaint('integrity_check')">INTEGRITY</button>
+        </div>
+        <div id="maint-out" style="font-family:'JetBrains Mono'; font-size:10px; color:var(--green); margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div><span style="color:var(--green);">TABLE:</span> <strong id="curr-table" style="font-family:'JetBrains Mono';">papers</strong></div>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="t-search" placeholder="Filter rows..." style="width: 200px;" />
+            <button id="btn-t-prev" style="background:#181f2b; color:#fff; border:1px solid var(--border);">←</button>
+            <span id="page-lbl" style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted); align-self:center;">Page 1</span>
+            <button id="btn-t-next" style="background:#181f2b; color:#fff; border:1px solid var(--border);">→</button>
+          </div>
+        </div>
+        <div class="scroll-box">
+          <table>
+            <thead id="dyn-th"></thead>
+            <tbody id="dyn-tb"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span>Interactive SQL Terminal</span></div>
+        <textarea id="sql-in" rows="3">SELECT r.batch_rank, p.title, p.cluster_name, p.year, p.venue, m.code_available, m.composite_score FROM rankings r JOIN papers p ON r.paper_id = p.paper_id JOIN paper_metrics m ON r.paper_id = m.paper_id ORDER BY r.batch_rank ASC LIMIT 15;</textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+          <span id="sql-stat" style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted);">Ready to run query</span>
+          <button id="btn-run-sql">Execute SQL</button>
+        </div>
+        <div class="scroll-box" style="margin-top:12px;">
+          <table>
+            <thead id="sql-th"></thead>
+            <tbody id="sql-tb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeTable = 'papers';
+    let currPage = 0;
+    const pageSize = 25;
+
+    async function initDb() {
+      try {
+        const diagRes = await fetch('http://127.0.0.1:8501/api/db/diagnostics');
+        if (diagRes.ok) {
+          const d = await diagRes.json();
+          document.getElementById('d-ver').innerText = 'SQLite ' + d.sqlite_version;
+          document.getElementById('d-size').innerText = d.file_size_mb + ' MB';
+          document.getElementById('d-mode').innerText = d.journal_mode;
+          document.getElementById('d-page').innerText = d.page_size_bytes + ' B';
+        }
+
+        const tRes = await fetch('http://127.0.0.1:8501/api/db/tables');
+        if (tRes.ok) {
+          const td = await tRes.json();
+          const list = document.getElementById('t-list');
+          list.innerHTML = '';
+          (td.tables || []).forEach(t => {
+            const div = document.createElement('div');
+            div.className = `table-item ${t.table_name === activeTable ? 'active' : ''}`;
+            div.innerHTML = `<span>${t.table_name}</span><span class="count">${t.row_count}</span>`;
+            div.addEventListener('click', () => {
+              document.querySelectorAll('.table-item').forEach(el => el.classList.remove('active'));
+              div.classList.add('active');
+              activeTable = t.table_name;
+              currPage = 0;
+              loadRows();
+            });
+            list.appendChild(div);
+          });
+        }
+        loadRows();
+      } catch (e) {
+        console.warn('DB init note:', e);
+      }
+    }
+
+    async function loadRows() {
+      document.getElementById('curr-table').innerText = activeTable;
+      const q = document.getElementById('t-search').value.trim();
+      const offset = currPage * pageSize;
+      let url = `http://127.0.0.1:8501/api/db/table_data?table=${activeTable}&limit=${pageSize}&offset=${offset}`;
+      if (q) url += `&search=${encodeURIComponent(q)}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        document.getElementById('page-lbl').innerText = `Page ${currPage + 1} (${data.total_rows} rows)`;
+
+        const th = document.getElementById('dyn-th');
+        const tb = document.getElementById('dyn-tb');
+        th.innerHTML = '';
+        tb.innerHTML = '';
+
+        const htr = document.createElement('tr');
+        (data.columns || []).forEach(c => {
+          const thcell = document.createElement('th');
+          thcell.innerText = c;
+          htr.appendChild(thcell);
+        });
+        th.appendChild(htr);
+
+        (data.rows || []).forEach(r => {
+          const btr = document.createElement('tr');
+          data.columns.forEach(c => {
+            const tdcell = document.createElement('td');
+            tdcell.innerText = r[c] !== null ? String(r[c]) : 'NULL';
+            btr.appendChild(tdcell);
+          });
+          tb.appendChild(btr);
+        });
+      } catch (e) {
+        console.warn('Load rows error:', e);
+      }
+    }
+
+    async function runSql() {
+      const q = document.getElementById('sql-in').value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch('http://127.0.0.1:8501/api/sql', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: q})
+        });
+        const data = await res.json();
+        document.getElementById('sql-stat').innerText = `Execution Time: ${data.execution_time_ms}ms • Rows: ${data.row_count}`;
+
+        const th = document.getElementById('sql-th');
+        const tb = document.getElementById('sql-tb');
+        th.innerHTML = '';
+        tb.innerHTML = '';
+
+        const htr = document.createElement('tr');
+        (data.columns || []).forEach(c => {
+          const thcell = document.createElement('th');
+          thcell.innerText = c;
+          htr.appendChild(thcell);
+        });
+        th.appendChild(htr);
+
+        (data.rows || []).forEach(r => {
+          const btr = document.createElement('tr');
+          r.forEach(v => {
+            const tdcell = document.createElement('td');
+            tdcell.innerText = v !== null ? String(v) : 'NULL';
+            btr.appendChild(tdcell);
+          });
+          tb.appendChild(btr);
+        });
+      } catch (e) {
+        document.getElementById('sql-stat').innerText = 'Error: ' + e;
+      }
+    }
+
+    async function runMaint(act) {
+      document.getElementById('maint-out').innerText = 'Running ' + act + '...';
+      try {
+        const res = await fetch('http://127.0.0.1:8501/api/sql', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: act.toUpperCase()})
+        });
+        document.getElementById('maint-out').innerText = act.toUpperCase() + ' completed.';
+      } catch (e) {
+        document.getElementById('maint-out').innerText = 'Error: ' + e;
+      }
+    }
+
+    document.getElementById('btn-run-sql').addEventListener('click', runSql);
+    document.getElementById('btn-t-prev').addEventListener('click', () => { if (currPage > 0) { currPage--; loadRows(); } });
+    document.getElementById('btn-t-next').addEventListener('click', () => { currPage++; loadRows(); });
+    document.getElementById('t-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { currPage = 0; loadRows(); } });
+
+    initDb();
+  </script>
+</body>
+</html>
+

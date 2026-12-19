@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASQL Grafana Telemetry & Observability [Port 8502]</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #111217;
+      --bg-panel: #181b1f;
+      --border: #22252b;
+      --text: #d8d9da;
+      --text-muted: #8e8e8e;
+      --orange: #f97316;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); font-size: 13px; line-height: 1.5; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { background: #f9731622; color: var(--orange); border: 1px solid #f9731644; font-family: 'JetBrains Mono'; font-weight: 700; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+    .title { font-size: 16px; font-weight: 700; color: #fff; }
+    .nav-links a { color: var(--blue); text-decoration: none; margin-left: 14px; font-family: 'JetBrains Mono'; font-size: 12px; }
+    .nav-links a:hover { text-decoration: underline; }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; }
+    .label { font-size: 11px; font-family: 'JetBrains Mono'; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .val { font-size: 26px; font-family: 'JetBrains Mono'; font-weight: 700; margin-top: 4px; }
+    .val.green { color: var(--green); }
+    .val.blue { color: var(--blue); }
+    .val.orange { color: var(--orange); }
+    .val.purple { color: var(--purple); }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+    .panel-header { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #fff; display: flex; justify-content: space-between; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background: #1f2329; color: var(--text-muted); padding: 8px 12px; font-family: 'JetBrains Mono'; font-size: 11px; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    tr:hover { background: #ffffff06; }
+    .bar { height: 6px; background: #222; border-radius: 3px; overflow: hidden; width: 120px; }
+    .fill { height: 100%; background: var(--green); }
+    code { font-family: 'JetBrains Mono'; font-size: 11px; background: #000; padding: 2px 6px; border-radius: 3px; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">GRAFANA TELEMETRY</span>
+      <span class="title">API Latencies & Prompt Observability [Port 8502]</span>
+    </div>
+    <div class="nav-links">
+      <a href="http://127.0.0.1:8501" target="_blank">← Main Chat (8501)</a>
+      <a href="http://127.0.0.1:8503" target="_blank">Vector DB (8503)</a>
+      <a href="http://127.0.0.1:8504" target="_blank">DB Engine (8504)</a>
+    </div>
+  </header>
+
+  <div class="grid-stats">
+    <div class="card"><div class="label">Total API Calls</div><div class="val blue" id="val-api">0</div></div>
+    <div class="card"><div class="label">Avg Latency</div><div class="val green" id="val-lat">0 ms</div></div>
+    <div class="card"><div class="label">P95 Latency</div><div class="val orange" id="val-p95">0 ms</div></div>
+    <div class="card"><div class="label">Error Rate</div><div class="val purple" id="val-err">0.0%</div></div>
+    <div class="card"><div class="label">Total Prompts</div><div class="val blue" id="val-prompts">0</div></div>
+    <div class="card"><div class="label">Total Tokens</div><div class="val green" id="val-tokens">0</div></div>
+    <div class="card"><div class="label">Estimated Cost</div><div class="val orange" id="val-cost">$0.0000</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>Academic API Backends Throughput</span><span id="ts-providers" style="font-size: 11px; color: var(--text-muted);"></span></div>
+    <table>
+      <thead>
+        <tr><th>Provider</th><th>Calls</th><th>Avg Latency</th><th>200 OK</th><th>Errors</th><th>Throughput Bar</th></tr>
+      </thead>
+      <tbody id="tb-providers"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>Recent Groq LLM Invocations & Token Telemetry</span><span id="ts-prompts" style="font-size: 11px; color: var(--text-muted);"></span></div>
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>Operation</th><th>Model</th><th>Tokens</th><th>Latency</th><th>Cost</th><th>Prompt Preview</th><th>Response Snippet</th></tr>
+      </thead>
+      <tbody id="tb-prompts"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadTelemetry() {
+      try {
+        const res = await fetch('http://127.0.0.1:8501/api/telemetry/report');
+        if (!res.ok) return;
+        const d = await res.json();
+        const s = d.summary;
+
+        document.getElementById('val-api').innerText = s.total_api_calls;
+        document.getElementById('val-lat').innerText = s.avg_latency_ms + ' ms';
+        document.getElementById('val-p95').innerText = s.p95_latency_ms + ' ms';
+        document.getElementById('val-err').innerText = s.error_rate_pct + '%';
+        document.getElementById('val-prompts').innerText = s.total_prompts;
+        document.getElementById('val-tokens').innerText = s.total_tokens.toLocaleString();
+        document.getElementById('val-cost').innerText = '$' + s.total_cost_usd.toFixed(4);
+
+        const pb = document.getElementById('tb-providers');
+        pb.innerHTML = '';
+        (d.providers || []).forEach(p => {
+          const tr = document.createElement('tr');
+          const pct = Math.min(100, Math.max(10, 100 - (p.err_calls / Math.max(1, p.calls) * 100)));
+          tr.innerHTML = `
+            <td><strong>${p.provider}</strong></td>
+            <td>${p.calls}</td>
+            <td>${p.avg_latency.toFixed(1)} ms</td>
+            <td style="color: var(--green);">${p.ok_calls}</td>
+            <td style="color: ${p.err_calls > 0 ? 'var(--orange)' : 'inherit'};">${p.err_calls}</td>
+            <td><div class="bar"><div class="fill" style="width: ${pct}%;"></div></div></td>
+          `;
+          pb.appendChild(tr);
+        });
+
+        const prb = document.getElementById('tb-prompts');
+        prb.innerHTML = '';
+        (d.recent_prompts || []).forEach(pr => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="color: var(--text-muted); white-space: nowrap;">${pr.created_at || 'Just now'}</td>
+            <td><strong>${pr.prompt_name}</strong></td>
+            <td><code>${pr.model}</code></td>
+            <td>${pr.total_tokens}</td>
+            <td>${pr.latency_ms} ms</td>
+            <td style="color: var(--orange);">$${pr.estimated_cost_usd.toFixed(4)}</td>
+            <td style="color: #94a3b8; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${pr.prompt_preview || ''}</td>
+            <td style="color: #64748b; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${pr.response_preview || ''}</td>
+          `;
+          prb.appendChild(tr);
+        });
+      } catch (e) {
+        console.warn('Grafana telemetry poll error:', e);
+      }
+    }
+    loadTelemetry();
+    setInterval(loadTelemetry, 3000);
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASQL — Research Intelligence & Knowledge Graph</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lightweight Vis.js Network from unpkg CDN with inline fallback -->
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body class="asql-root">
+
+  <div class="chat-app-layout">
+
+    <!-- ================================================================= -->
+    <!-- LEFT SIDEBAR: 20% WIDTH (CHAT HISTORY LIKE CHATGPT)              -->
+    <!-- ================================================================= -->
+    <aside class="sidebar-20">
+      <div class="sidebar-top">
+        <button id="btn-new-chat" class="btn-new-research">
+          <span>+</span> New Research
+        </button>
+      </div>
+
+      <div class="history-label">RESEARCH SESSIONS</div>
+      <div class="history-list" id="history-sessions-list">
+        <!-- Rendered dynamically from /api/history -->
+      </div>
+
+      <!-- Auxiliary Dashboards Launch Bar -->
+      <div class="sidebar-footer">
+        <div class="dashboards-label">DEDICATED DASHBOARDS</div>
+        <a href="http://127.0.0.1:8502" target="_blank" class="dash-link">
+          <span class="dash-icon">📊</span>
+          <div class="dash-info">
+            <span class="dash-name">Grafana Telemetry</span>
+            <span class="dash-port">:8502 • API Latency</span>
+          </div>
+        </a>
+        <a href="http://127.0.0.1:8503" target="_blank" class="dash-link">
+          <span class="dash-icon">🧭</span>
+          <div class="dash-info">
+            <span class="dash-name">Vector Database</span>
+            <span class="dash-port">:8503 • 384-D Cosine</span>
+          </div>
+        </a>
+        <a href="http://127.0.0.1:8504" target="_blank" class="dash-link">
+          <span class="dash-icon">🗄️</span>
+          <div class="dash-info">
+            <span class="dash-name">Relational DB</span>
+            <span class="dash-port">:8504 • SQLite Tables</span>
+          </div>
+        </a>
+        <a href="/metrics.html" target="_blank" class="dash-link">
+          <span class="dash-icon">📐</span>
+          <div class="dash-info">
+            <span class="dash-name">Metrics & APIs</span>
+            <span class="dash-port">:8501 • Quality Matrix</span>
+          </div>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ================================================================= -->
+    <!-- RIGHT AREA: 80% WIDTH (RESEARCH CONVERSATION & 60:40 SPLIT)       -->
+    <!-- ================================================================= -->
+    <main class="main-80">
+
+      <!-- Top Bar with Session Topic & Telemetry -->
+      <div class="top-nav-bar">
+        <div class="topic-info">
+          <span class="brand-tag">ASQL</span>
+          <h2 id="current-topic-title">Autonomous Literature Intelligence</h2>
+        </div>
+        <div class="top-telemetry">
+          <span class="telemetry-chip green" id="chip-papers-count">0 Papers</span>
+          <span class="telemetry-chip cyan" id="chip-vector-status">384-D Cosine</span>
+          <div class="export-dropdown">
+            <button class="btn-export" id="btn-export-dropdown">⚡ Export Shell ▾</button>
+            <div class="export-menu hidden" id="export-menu">
+              <a href="/api/cache/export?format=json" download class="export-item">JSON Collection</a>
+              <a href="/api/cache/export?format=bibtex" download class="export-item">BibTeX (.bib)</a>
+              <a href="/api/cache/export?format=csv" download class="export-item">CSV Table</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 1: Initial Empty Welcome / Prompt Screen -->
+      <div id="state-welcome" class="welcome-container">
+        <div class="welcome-hero">
+          <h1>What academic literature do you want to explore?</h1>
+          <p class="welcome-sub">
+            Fan-out queries across ArXiv, OpenAlex, and Europe PMC. Generates interactive domain cluster graphs, 
+            extracts methods & numeric empirical claims, and lets you chat with research papers.
+          </p>
+
+          <div class="welcome-prompt-box">
+            <div class="prompt-input-row">
+              <input type="text" id="welcome-input" placeholder="Enter research query (e.g. Vision Transformer parameter efficient fine tuning LoRA)..." value="Vision Transformer parameter efficient fine tuning LoRA" />
+              <button id="welcome-btn-search" class="btn-submit-search">Explore Papers →</button>
+            </div>
+
+            <div class="welcome-chips">
+              <span class="chips-label">Quick Research Prompts:</span>
+              <button class="chip" data-q="Vision Transformer parameter efficient fine tuning LoRA">LoRA in ViTs</button>
+              <button class="chip" data-q="State Space Models Mamba vs Attention for long context sequences">Mamba vs Attention</button>
+              <button class="chip" data-q="Direct Preference Optimization DPO alignment synthetic reward models">DPO Alignment</button>
+              <button class="chip" data-q="Diffusion model distillation for real time edge inference">Diffusion Distillation</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 2: Stepped Loading Screen -->
+      <div id="state-loading" class="loading-container hidden">
+        <div class="loading-card">
+          <div class="loading-spinner"></div>
+          <h3 id="loading-status-headline">Harvesting Academic Literature...</h3>
+          <p id="loading-sub" class="loading-desc">Querying OpenAlex, ArXiv, and Europe PMC in parallel...</p>
+
+          <div class="loading-steps">
+            <div class="step-row active" id="step-1">
+              <span class="step-dot"></span>
+              <span>1. Fan-out harvest 100+ papers across academic backends</span>
+            </div>
+            <div class="step-row" id="step-2">
+              <span class="step-dot"></span>
+              <span>2. Vectorize 384-D dense embeddings & cosine index</span>
+            </div>
+            <div class="step-row" id="step-3">
+              <span class="step-dot"></span>
+              <span>3. Extract 5–6 domain clusters & construct knowledge network</span>
+            </div>
+            <div class="step-row" id="step-4">
+              <span class="step-dot"></span>
+              <span>4. Score 15 academic quality metrics & extract numeric results</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 3: Research Results View (60:40 Split) -->
+      <div id="state-results" class="results-container hidden">
+        <div class="split-layout-60-40">
+
+          <!-- ========================================================= -->
+          <!-- LEFT 60%: INTERACTIVE KNOWLEDGE GRAPH                     -->
+          <!-- ========================================================= -->
+          <div class="left-graph-pane-60">
+            <div class="graph-pane-header">
+              <div class="pane-title-group">
+                <span class="tag-live">KNOWLEDGE GRAPH</span>
+                <h3>Domain Cluster Network</h3>
+                <span class="pane-sub">Click any Master Node to expand domain papers on the right</span>
+              </div>
+              <div class="graph-toolbar">
+                <button id="btn-fit-graph" class="btn-sm">Fit View</button>
+                <button id="btn-all-clusters" class="btn-sm active">All Clusters</button>
+              </div>
+            </div>
+
+            <!-- Network Canvas Area (Powered by Vis.js Network) -->
+            <div class="graph-viewport-box">
+              <div id="vis-network-container"></div>
+              <div id="cluster-legend-pills" class="legend-pills-bar"></div>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- RIGHT 40%: MASTER NODE / PAPER EXPANSION + CHAT WITH PAPERS -->
+          <!-- ========================================================= -->
+          <div class="right-detail-pane-40">
+            
+            <!-- Expanded Node Header -->
+            <div class="detail-header">
+              <div class="node-badge" id="detail-node-type">MASTER CLUSTER NODE</div>
+              <h3 id="detail-node-title">Efficiency & Quantization for LoRA</h3>
+              <p id="detail-node-desc" class="detail-desc">Clicking graph nodes expands domain papers, methods, and numeric results below.</p>
+            </div>
+
+            <!-- Scrollable Content: Papers in Master Node or Single Paper View -->
+            <div class="detail-scroll-area" id="detail-scroll-area">
+              <!-- Dynamically populated with paper cards in cluster -->
+            </div>
+
+            <!-- Chat With Papers Pane (Bottom of 40% area) -->
+            <div class="chat-with-papers-box">
+              <div class="chat-box-header">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="chat-tag">AI LITERATURE COPILOT</span>
+                  <div class="chat-target-indicator" id="chat-target-pill">
+                    <span id="chat-target-icon">🌐</span>
+                    <span id="chat-target-text">Master Node: All Clusters</span>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <button id="btn-chat-scope-cluster" class="btn-chat-toggle active" title="Chat with all papers in Master Node">🌐 Master Node</button>
+                  <button id="btn-chat-scope-paper" class="btn-chat-toggle" title="Chat with a single selected paper">📄 Single Paper</button>
+                </div>
+              </div>
+
+              <!-- Message History -->
+              <div class="chat-messages-container" id="chat-messages-container">
+                <div class="chat-msg assistant">
+                  <div class="msg-sender">ASQL AI Copilot</div>
+                  <div class="msg-text">
+                    I have analyzed the papers in this domain cluster. Ask me to compare methods, summarize numeric results claimed, or explain trade-offs.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Chat Suggestions -->
+              <div class="chat-quick-chips">
+                <button class="chat-chip" data-ask="Compare the methods used in the top 3 papers.">Compare Top Methods</button>
+                <button class="chat-chip" data-ask="Which papers achieved the highest quantitative empirical results?">Best Numeric Results</button>
+                <button class="chat-chip" data-ask="Which papers released open source code?">Code Availability</button>
+              </div>
+
+              <!-- Prompt Input Row -->
+              <div class="chat-input-row">
+                <input type="text" id="chat-prompt-input" placeholder="Ask anything about these papers..." />
+                <button id="btn-send-chat" class="btn-send-chat">Send ↑</button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: IN-APP PDF VIEWER                                          -->
+  <!-- ================================================================= -->
+  <div id="modal-pdf" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-pdf-dialog">
+      <div class="modal-header">
+        <h4 id="modal-pdf-title">Loading PDF...</h4>
+        <div style="display: flex; gap: 8px;">
+          <a id="modal-pdf-ext" href="#" target="_blank" class="btn-sm">External Tab ↗</a>
+          <button id="btn-close-pdf" class="btn-close">✕</button>
+        </div>
+      </div>
+      <div class="modal-body pdf-body">
+        <iframe id="pdf-frame" src="about:blank"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: DIRECT SHELL CLI DOWNLOAD                                  -->
+  <!-- ================================================================= -->
+  <div id="modal-shell" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4>Terminal Shell Download Commands</h4>
+        <button id="btn-close-shell" class="btn-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 12px;">Run directly in your terminal to stream and download the PDF into your shell environment:</p>
+        
+        <div class="shell-code-row">
+          <span class="shell-label">Bash / curl</span>
+          <div class="code-box">
+            <code id="code-curl">curl ...</code>
+            <button class="btn-copy" onclick="copyCode('code-curl')">Copy</button>
+          </div>
+        </div>
+
+        <div class="shell-code-row">
+          <span class="shell-label">Windows PowerShell</span>
+          <div class="code-box">
+            <code id="code-ps">Invoke-WebRequest ...</code>
+            <button class="btn-copy" onclick="copyCode('code-ps')">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

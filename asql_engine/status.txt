@@ -1,0 +1,71 @@
+================================================================================
+ASQL Research Intelligence Engine — System Status & Global History
+================================================================================
+Project Root: c:\Users\priya\.cache\PaperCli\asql_engine
+Status: 100% Rewritten From Scratch & Production Verified
+Web URLs:
+  - Port 8501: Main Research Chat & Knowledge Graph (http://127.0.0.1:8501)
+  - Port 8502: Grafana API & Prompt Observability Dashboard (http://127.0.0.1:8502)
+  - Port 8503: 384-D Vector Database & Cosine Index Dashboard (http://127.0.0.1:8503)
+  - Port 8504: Relational Database Core & Schema Dashboard (http://127.0.0.1:8504)
+Database: c:\Users\priya\.cache\PaperCli\asql_engine\research.db
+Vector Dimensions: 384-D Dense Cosine Unit Sphere (L2 Normalized)
+Cache Store: c:\Users\priya\.cache\PaperCli\asql_engine\cache_store
+Last Updated: 2026-11-13
+
+[SYSTEM SPECIFICATION & COMPLETE CLEAN REWRITE]
+
+1. [20:80 Chat-Based Layout (asql_engine/web/index.html & style.css)]
+   - Left 20% Sidebar:
+     * "+ New Research" button to start fresh literature discoveries.
+     * Past search session history with topic titles and timestamps.
+     * Quick launcher bar to dedicated dashboards (Ports 8502, 8503, 8504).
+   - Right 80% Main Area:
+     * Stepped progress loading screen (Harvesting -> 384-D Vectorizing -> Clustering -> 15 Metrics Scoring).
+     * 60:40 split results screen.
+
+2. [60:40 Knowledge Graph & Master Node Detail Split]
+   - Left 60% Pane:
+     * Lightweight, smooth Vis.js Network force graph (with Canvas fallback).
+     * Large glowing Master Domain Cluster Nodes with distinct colors and paper counts.
+     * Orbiting Paper Nodes scaled by citation counts.
+     * Fit view, zoom, and domain legend filter pills.
+   - Right 40% Pane (Master Node & Paper Expansion):
+     * Clicking any Master Node expands that domain cluster on the right.
+     * Lists all papers under that domain cluster with:
+       - Title & Authors
+       - Batch Rank in cluster
+       - Final Score
+       - Methods Used
+       - Numeric Results Claimed (e.g., "+3.4% Top-1 accuracy on ImageNet-1K with 4x fewer parameters")
+       - Direct PDF View button & Shell curl download command
+       - Complete 15 Academic Quality Metrics breakdown (no buzzwords, no SDE-3).
+     * Clicking a Paper Node expands that paper's full details.
+
+3. [Chat With Papers (Bottom of Right 40% Pane)]
+   - In-app interactive copilot where researchers can chat with papers in the active cluster.
+   - Answers cite specific papers, exact numeric findings, and methodological trade-offs.
+   - Quick query chips: "Compare Top Methods", "Best Numeric Results", "Code Availability".
+
+4. [384-D Vector Database & Cosine Retrieval (asql_engine/vector_db.py)]
+   - 384-dimensional dense vectors with L2 normalization ($sim(u, v) = u \cdot v$).
+   - In-memory numpy matrix cache for sub-millisecond similarity scans.
+   - Dedicated Vector DB Dashboard on Port 8503 with chat history, vector query runner, and JSON/CSV dataset export.
+
+5. [Relational Database Dashboard on Port 8504 (asql_engine/db.py & dashboards/db_app.html)]
+   - View of all SQLite tables (`sessions`, `domain_clusters`, `papers`, `paper_metrics`, `rankings`, `paper_analyses`, `paper_embeddings`, `paper_cache`, `api_audit_log`, `prompt_audit_log`, `chat_messages`).
+   - PRAGMA schema inspector, dynamic paginated row browser, SQL terminal, and maintenance operations (VACUUM, ANALYZE, INTEGRITY_CHECK).
+
+6. [Grafana Observability Dashboard on Port 8502 (asql_engine/telemetry.py & dashboards/grafana_app.html)]
+   - Live telemetry for academic API latency (OpenAlex, ArXiv, Europe PMC, CrossRef, Groq AI).
+   - Throughput metrics, error rate, prompt token consumption, and cost in USD with accurate timestamps.
+
+7. [Direct Terminal Shell Downloads (asql_engine/cache_store.py)]
+   - Direct download commands for Bash/curl (`curl -fsSL "http://127.0.0.1:8501/api/cache/download?paper_id=..." -o paper.pdf`) and PowerShell (`Invoke-WebRequest`).
+   - Shell bibliography and dataset export (`curl -fsSL "http://127.0.0.1:8501/api/cache/export?format=json"`).
+
+[HOW TO RUN]
+- Run all 4 ports simultaneously:
+  & "c:\Users\priya\.cache\PaperCli\.venv\Scripts\python.exe" asql_engine\multi_server.py
+- Or run just the main chat app:
+  & "c:\Users\priya\.cache\PaperCli\.venv\Scripts\python.exe" asql_engine\server.py 8501

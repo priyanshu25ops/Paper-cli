@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASQL 384-D Vector Database & Cosine Index [Port 8503]</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090c10;
+      --bg-panel: #121720;
+      --border: #1e2634;
+      --text: #e2e8f0;
+      --text-muted: #8492a6;
+      --cyan: #00e5ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); font-size: 13px; padding: 20px; line-height: 1.5; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { background: #00e5ff18; color: var(--cyan); border: 1px solid #00e5ff44; font-family: 'JetBrains Mono'; font-weight: 700; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+    .title { font-size: 16px; font-weight: 700; color: #fff; }
+    .nav-links a { color: var(--cyan); text-decoration: none; margin-left: 14px; font-family: 'JetBrains Mono'; font-size: 12px; }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; }
+    .label { font-size: 11px; font-family: 'JetBrains Mono'; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .val { font-size: 26px; font-family: 'JetBrains Mono'; font-weight: 700; margin-top: 4px; }
+    .val.cyan { color: var(--cyan); }
+    .val.green { color: var(--green); }
+    .val.amber { color: var(--amber); }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+    .panel-header { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .search-row { display: flex; gap: 12px; margin-bottom: 16px; }
+    input[type="text"] { flex: 1; background: #06080c; border: 1px solid var(--border); color: #fff; font-family: 'JetBrains Mono'; padding: 8px 12px; border-radius: 4px; font-size: 13px; outline: none; }
+    input[type="text"]:focus { border-color: var(--cyan); }
+    button { background: var(--cyan); color: #000; border: none; font-family: 'JetBrains Mono'; font-weight: 700; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+    button.sec { background: #1a2230; color: var(--cyan); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background: #181f2b; color: var(--text-muted); padding: 8px 12px; font-family: 'JetBrains Mono'; font-size: 11px; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    tr:hover { background: #ffffff06; }
+    .sim-badge { background: #00e5ff18; color: var(--cyan); border: 1px solid #00e5ff33; padding: 2px 6px; border-radius: 3px; font-family: 'JetBrains Mono'; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">VECTOR DB // PORT 8503</span>
+      <span class="title">Dense 384-D Cosine Retrieval Engine</span>
+    </div>
+    <div class="nav-links">
+      <a href="http://127.0.0.1:8501" target="_blank">← Main Chat (8501)</a>
+      <a href="http://127.0.0.1:8502" target="_blank">Grafana (8502)</a>
+      <a href="http://127.0.0.1:8504" target="_blank">DB Engine (8504)</a>
+    </div>
+  </header>
+
+  <div class="grid-stats">
+    <div class="card"><div class="label">Total Vectors</div><div class="val cyan" id="v-count">0</div></div>
+    <div class="card"><div class="label">Dimensionality</div><div class="val green" id="v-dim">384-D</div></div>
+    <div class="card"><div class="label">Metric</div><div class="val amber">COSINE</div></div>
+    <div class="card"><div class="label">Index Memory</div><div class="val cyan" id="v-mem">0 KB</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span>Dense Cosine Similarity Query Tester</span>
+      <div style="display: flex; gap: 8px;">
+        <a href="http://127.0.0.1:8501/api/vector_export?format=json" download class="sec" style="text-decoration:none; padding: 5px 10px; font-size:11px; border-radius:4px; font-family:'JetBrains Mono'; background:#181f2b; color:var(--cyan); border:1px solid var(--border);">Export JSON</a>
+        <a href="http://127.0.0.1:8501/api/vector_export?format=csv" download class="sec" style="text-decoration:none; padding: 5px 10px; font-size:11px; border-radius:4px; font-family:'JetBrains Mono'; background:#181f2b; color:var(--cyan); border:1px solid var(--border);">Export CSV</a>
+      </div>
+    </div>
+    <div class="search-row">
+      <input type="text" id="query-input" placeholder="Enter dense semantic search query..." value="parameter efficient low-rank adaptation LoRA" />
+      <button id="btn-search">Search Vectors</button>
+    </div>
+    <div id="search-meta" style="font-family:'JetBrains Mono'; font-size:11px; color:var(--text-muted); margin-bottom:10px;">Scanned in-memory numpy matrix</div>
+    <table>
+      <thead>
+        <tr><th>Cosine Sim</th><th>Distance</th><th>Paper Title</th><th>Authors</th><th>Domain</th><th>Citations</th></tr>
+      </thead>
+      <tbody id="tb-results"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>History of Research Chats & Papers Indexed</span></div>
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>Session ID</th><th>Research Topic Query</th><th>Indexed Vectors</th></tr>
+      </thead>
+      <tbody id="tb-sessions"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function initVectorDb() {
+      try {
+        const statsRes = await fetch('http://127.0.0.1:8501/api/vector_stats');
+        if (statsRes.ok) {
+          const s = await statsRes.json();
+          document.getElementById('v-count').innerText = s.total_vectors;
+          document.getElementById('v-dim').innerText = s.dimension + '-D';
+          document.getElementById('v-mem').innerText = s.memory_usage_kb + ' KB';
+        }
+
+        const histRes = await fetch('http://127.0.0.1:8501/api/history');
+        if (histRes.ok) {
+          const h = await histRes.json();
+          const sb = document.getElementById('tb-sessions');
+          sb.innerHTML = '';
+          (h.sessions || []).forEach(sess => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td style="color:var(--text-muted);">${sess.created_at || 'Recently'}</td>
+              <td><code>${sess.session_id}</code></td>
+              <td><strong>${sess.user_idea}</strong></td>
+              <td><span class="sim-badge">Indexed</span></td>
+            `;
+            sb.appendChild(tr);
+          });
+        }
+      } catch (e) {
+        console.warn('Vector DB load error:', e);
+      }
+    }
+
+    async function executeSearch() {
+      const q = document.getElementById('query-input').value.trim();
+      if (!q) return;
+      try {
+        const start = performance.now();
+        const res = await fetch('http://127.0.0.1:8501/api/vector_search', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query: q, top_k: 25, threshold: 0.05})
+        });
+        const data = await res.json();
+        const latency = (performance.now() - start).toFixed(1);
+        document.getElementById('search-meta').innerText = `Scanned 430+ vectors in ${latency}ms • Matched ${data.total_matches} papers`;
+
+        const tb = document.getElementById('tb-results');
+        tb.innerHTML = '';
+        (data.matches || []).forEach(m => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="sim-badge">${m.cosine_similarity}</span></td>
+            <td style="color:var(--text-muted); font-family:'JetBrains Mono';">${m.vector_distance}</td>
+            <td><strong>${m.title}</strong><br><span style="color:var(--text-muted); font-size:11px;">${m.venue || 'ArXiv'} (${m.year || 2024})</span></td>
+            <td style="color:#94a3b8;">${m.authors || ''}</td>
+            <td><span style="color:var(--amber); font-family:'JetBrains Mono'; font-size:11px;">${m.cluster_name || 'General'}</span></td>
+            <td><strong>${m.citation_count || 0}</strong></td>
+          `;
+          tb.appendChild(tr);
+        });
+      } catch (e) {
+        alert('Vector search error: ' + e);
+      }
+    }
+
+    document.getElementById('btn-search').addEventListener('click', executeSearch);
+    document.getElementById('query-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') executeSearch(); });
+
+    initVectorDb();
+    executeSearch();
+  </script>
+</body>
+</html>
+
