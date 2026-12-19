@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paper-cli"
+version = "0.2.0"
+description = "All-in-one academic paper search CLI — 25+ keyless sources including ArXiv, PubMed, Semantic Scholar, CrossRef, OpenAlex, Google Scholar, DBLP, IACR, SSRN, and more"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "PaperCli Contributors" }
+]
+dependencies = [
+    "httpx[socks]>=0.24.0",
+    "requests>=2.31.0",
+    "arxiv>=2.1.0",
+    "beautifulsoup4>=4.12.0",
+    "scholarly>=1.7.0",
+    "PyPDF2>=3.0.0",
+    "pymupdf4llm>=0.0.17",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-timeout>=2.2.0",
+]
+
+[project.scripts]
+paper-cli = "paper_cli.cli:main"
+paper-search = "paper_cli.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paper_cli"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

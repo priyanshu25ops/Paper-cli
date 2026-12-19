@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project-specific
+*.pdf
+downloads/
+uv.lock
+
+# Runtime databases & generated cache (regenerated on first run)
+*.db
+*.db-journal
+asql_engine/cache_store/
+
+# Local screenshots & scratch workspace
+.screenshots/
+scratch/
+
